@@ -1,0 +1,202 @@
+@extends('layouts.app')
+@section('title', 'Attributions')
+@section('crumb', 'Attributions actives')
+
+@section('content')
+
+{{-- Banner --}}
+<div class="banner b-emerald">
+    <div class="tri"></div>
+    <div class="b-ico"><i class="bi bi-link-45deg"></i></div>
+    <div class="b-txt">
+        <h2>Attributions</h2>
+        <p>Attribuer ou restituer du matériel</p>
+    </div>
+    <div class="b-stat">
+        <div class="b-val">{{ $totalActives }}</div>
+        <div class="b-lbl">actives</div>
+    </div>
+</div>
+
+
+{{-- Grille : formulaire gauche | stat cards droite --}}
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-bottom:22px;align-items:start">
+
+<div class="pg-hd">
+    <a href="{{ route('attributions.create') }}" class="btn-sb btn-p">
+        <i class="bi bi-plus-lg"></i> Nouvelle attribution
+    </a>
+</div>
+
+    {{-- Formulaire inline --}}
+    {{-- <div class="card-sb" style="padding:0;min-width:0">
+        <div class="card-hd">
+            <div class="card-title">Attribuer un article</div>
+            <div class="card-sub">Articles disponibles uniquement</div>
+        </div>
+
+        <form method="POST" action="{{ route('attributions.store') }}">
+            @csrf
+            <div class="fw">
+
+                @if(session('error'))
+                    <div style="margin-bottom:14px;padding:10px 14px;background:var(--rose-lt);border-radius:9px;border:1px solid #fecaca;font-size:12px;color:var(--rose)">
+                        <i class="bi bi-exclamation-circle-fill"></i> {{ session('error') }}
+                    </div>
+                @endif
+
+                <div class="fr sp" style="margin-bottom:14px">
+                    <label class="flbl">Article disponible <i>*</i></label>
+                    <select class="fse @error('article_id') is-invalid @enderror" name="article_id" required>
+                        <option value="">— Sélectionner un article —</option>
+                        @foreach($articles as $art)
+                            <option value="{{ $art->id }}" {{ old('article_id') == $art->id ? 'selected' : '' }}>
+                                [{{ $art->identifiant }}] {{ $art->nom }} — {{ $art->categorie->libelle }}
+                            </option>
+                        @endforeach
+                    </select>
+                    @error('article_id')
+                        <div style="font-size:11px;color:var(--rose)">{{ $message }}</div>
+                    @enderror
+                    @if($articles->isEmpty())
+                        <div style="margin-top:8px;padding:10px 14px;background:var(--amber-lt);border-radius:9px;border:1px solid #fde68a;font-size:12px;color:var(--amber)">
+                            <i class="bi bi-exclamation-triangle-fill"></i> Aucun article disponible.
+                        </div>
+                    @endif
+                </div>
+
+                <div class="fr sp" style="margin-bottom:14px">
+                    <label class="flbl">Employé <i>*</i></label>
+                    <select class="fse @error('employe_id') is-invalid @enderror" name="employe_id" required>
+                        <option value="">— Sélectionner —</option>
+                        @foreach($employes as $emp)
+                            <option value="{{ $emp->id }}" {{ old('employe_id') == $emp->id ? 'selected' : '' }}>
+                                {{ $emp->nom }}
+                            </option>
+                        @endforeach
+                    </select>
+                    @error('employe_id')
+                        <div style="font-size:11px;color:var(--rose)">{{ $message }}</div>
+                    @enderror
+                </div>
+
+                <div class="fr sp">
+                    <label class="flbl">Date d'attribution</label>
+                    <input class="fi" type="text" value="{{ now()->format('d/m/Y') }}" disabled
+                           style="background:var(--s50);color:var(--s400)">
+                </div>
+
+            </div>
+
+            <div class="fft">
+                <button type="reset" class="btn-sb btn-g btn-xs">Annuler</button>
+                <button type="submit" class="btn-sb btn-success btn-xs" {{ $articles->isEmpty() ? 'disabled' : '' }}>
+                    <i class="bi bi-check-lg"></i> Confirmer
+                </button>
+            </div>
+        </form>
+    </div> --}}
+
+    {{-- Stat cards --}}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;align-content:start;min-width:0">
+
+        <div class="sc sc-blue">
+            <span class="sc-ico"><i class="bi bi-link-45deg"></i></span>
+            <div class="sc-val">{{ $totalActives }}</div>
+            <div class="sc-lbl">Actives</div>
+        </div>
+
+        <div class="sc sc-teal">
+            <span class="sc-ico"><i class="bi bi-check-lg"></i></span>
+            <div class="sc-val">{{ $totalDisponibles }}</div>
+            <div class="sc-lbl">Disponibles</div>
+        </div>
+
+        <div class="sc sc-rose" style="grid-column:1/-1">
+            <span class="sc-ico"><i class="bi bi-clipboard-check-fill"></i></span>
+            <div class="sc-val">{{ $totalHistorique }}</div>
+            <div class="sc-lbl">Restitutions archivées</div>
+        </div>
+
+    </div>
+</div>
+
+{{-- Tableau --}}
+<div class="card-sb" style="padding:0">
+    <div class="card-hd">
+        <div class="card-title">Attributions actives</div>
+        <div class="card-sub">{{ $attributions->total() }} enregistrement(s)</div>
+    </div>
+
+    <form method="GET" class="tbar">
+        <select class="t-sel" name="employe_id">
+            <option value="">Tous les employés</option>
+            @foreach($employes as $emp)
+                <option value="{{ $emp->id }}" {{ request('employe_id') == $emp->id ? 'selected' : '' }}>
+                    {{ $emp->nom }}
+                </option>
+            @endforeach
+        </select>
+        <button type="submit" class="btn-sb btn-p btn-xs">Filtrer</button>
+        <a href="{{ route('attributions.index') }}" class="btn-sb btn-g btn-xs">Réinitialiser</a>
+    </form>
+
+    <table>
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Article</th>
+                <th>Employé</th>
+                <th>Catégorie</th>
+                <th>Date</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse($attributions as $att)
+            <tr>
+                <td class="td-mono">ATT-{{ str_pad($att->id, 3, '0', STR_PAD_LEFT) }}</td>
+                <td>
+                    <div class="td-name">{{ $att->article->nom }}</div>
+                    <div class="td-sub">{{ $att->article->identifiant }}</div>
+                </td>
+                <td>
+                    <div style="display:flex;align-items:center;gap:8px">
+                        <div class="av" style="width:28px;height:28px;font-size:10px;flex-shrink:0">
+                            {{ $att->employe->initiales }}
+                        </div>
+                        {{ $att->employe->nom }}
+                    </div>
+                </td>
+                <td><span class="ctag">{{ $att->article->categorie->code }}</span></td>
+                <td class="td-mono">{{ $att->date_attribution->format('d/m/Y') }}</td>
+                <td>
+                    <form method="POST" action="{{ route('attributions.restituer', $att) }}"
+                          onsubmit="return confirm('Restituer {{ $att->article->nom }} ?')">
+                        @csrf @method('DELETE')
+                        <button type="submit" class="btn-sb btn-warn btn-xs">
+                            <i class="bi bi-arrow-return-left"></i> Restituer
+                        </button>
+                    </form>
+                </td>
+            </tr>
+            @empty
+            <tr>
+                <td colspan="6" style="text-align:center;padding:40px;color:var(--s400)">
+                    <i class="bi bi-inbox" style="font-size:24px;display:block;margin-bottom:8px;opacity:.4"></i>
+                    Aucune attribution active.
+                </td>
+            </tr>
+            @endforelse
+        </tbody>
+    </table>
+
+    @if($attributions->hasPages())
+    <div class="pgn">
+        <span class="pgn-i">{{ $attributions->firstItem() }}–{{ $attributions->lastItem() }} sur {{ $attributions->total() }}</span>
+        <div>{{ $attributions->links() }}</div>
+    </div>
+    @endif
+</div>
+
+@endsection

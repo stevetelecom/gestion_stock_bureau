@@ -1,0 +1,104 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Employe;
+use Illuminate\Http\Request;
+
+class EmployeController extends Controller
+{
+    public function index(Request $request)
+    {
+        $query = Employe::withCount('attributions');
+
+        if ($request->filled('search')) {
+            $q = $request->search;
+            $query->where(function ($qb) use ($q) {
+                $qb->where('nom', 'like', "%{$q}%")
+                   ->orWhere('email', 'like', "%{$q}%");
+            });
+        }
+
+        $employes = $query->orderBy('nom')->paginate(15)->withQueryString();
+
+        return view('employes.index', compact('employes'));
+    }
+
+    public function create()
+    {
+        return view('employes.create');
+    }
+
+    public function store(Request $request)
+    {
+        $request->validate([
+            'nom'       => 'required|string|max:150',
+            'sexe'      => 'required|in:M,F',
+            'telephone' => 'nullable|string|max:30',
+            'email'     => 'required|email|max:150|unique:employes,email',
+        ], [
+            'email.unique' => 'Cette adresse e-mail est déjà utilisée.',
+        ]);
+
+        Employe::create($request->only(['nom', 'sexe', 'telephone', 'email']));
+
+        return redirect()->route('employes.index')
+            ->with('success', 'Employé ajouté avec succès.');
+    }
+
+    public function edit(Employe $employe)
+    {
+        return view('employes.edit', compact('employe'));
+    }
+
+    public function update(Request $request, Employe $employe)
+    {
+        $request->validate([
+            'nom'       => 'required|string|max:150',
+            'sexe'      => 'required|in:M,F',
+            'telephone' => 'nullable|string|max:30',
+            'email'     => 'required|email|max:150|unique:employes,email,' . $employe->id,
+        ]);
+
+        $employe->update($request->only(['nom', 'sexe', 'telephone', 'email']));
+
+        return redirect()->route('employes.index')
+            ->with('success', 'Employé mis à jour.');
+    }
+
+    public function destroy(Employe $employe)
+    {
+        if ($employe->attributions()->count() > 0) {
+            return redirect()->route('employes.index')
+                ->with('error', 'Impossible : cet employé a des articles attribués. Restituez-les d\'abord.');
+        }
+
+        $employe->delete();
+
+        return redirect()->route('employes.index')
+            ->with('success', 'Employé supprimé.');
+    }
+
+    public function show(Employe $employe)
+    {
+    $attributions = $employe->attributions()
+        ->with('article.categorie')
+        ->orderBy('date_attribution', 'desc')
+        ->get();
+
+    $employe->load('historiques.article');  // ← historiques et non historiqueAttributions
+
+    return view('employes.show', compact('employe', 'attributions'));
+}
+
+    /** Liste des articles actuellement attribués à un employé */
+    public function articles(Employe $employe)
+    {
+        $attributions = $employe->attributions()
+            ->with('article.categorie')
+            ->orderBy('date_attribution', 'desc')
+            ->get();
+
+        return view('employes.articles', compact('employe', 'attributions'));
+    }
+}

@@ -1,0 +1,118 @@
+@extends('layouts.app')
+@section('title', 'Employés')
+@section('crumb', 'Employés')
+
+@section('content')
+{{-- <div class="pg-hd">
+    <div>
+        <div class="pg-title">Employés</div>
+        <div class="pg-sub">{{ $employes->total() }} employé(s) enregistré(s)</div>
+    </div>
+    <a href="{{ route('employes.create') }}" class="btn-sb btn-p"><i class="bi bi-person-plus-fill"></i> Nouvel employé</a>
+</div> --}}
+
+{{-- Remplace ton pg-hd par ceci --}}
+<div class="banner b-teal">
+    <div class="tri"></div>
+    <div class="b-ico"><i class="bi bi-person-fill"></i></div>
+    <div class="b-txt">
+        <h2>Employés</h2>
+        <p>Gérez les employés et consultez leurs attributions</p>
+    </div>
+    <div class="b-stat">
+        <div class="b-val">{{ $employes->total() }}</div>
+        <div class="b-lbl">employés enregistrés</div>
+    </div>
+</div>
+<div class="pg-hd">
+    <a href="{{ route('employes.create') }}" class="btn-sb btn-p"><i class="bi bi-person-plus-fill"></i> Nouvel employé</a>
+</div>
+
+
+
+<div class="card-sb">
+    <form method="GET" class="tbar">
+        <input class="t-search" name="search" value="{{ request('search') }}"
+               placeholder="🔍 Nom ou e-mail…">
+        <button type="submit" class="btn-sb btn-p btn-xs">Filtrer</button>
+        <a href="{{ route('employes.index') }}" class="btn-sb btn-g btn-xs">Réinitialiser</a>
+    </form>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Employé</th>
+                <th>Sexe</th>
+                <th>Téléphone</th>
+                <th>E-mail</th>
+                <th>Articles attribués</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse($employes as $emp)
+            <tr>
+                <td>
+                    <div style="display:flex;align-items:center;gap:10px">
+                        <div class="av" style="flex-shrink:0;font-size:12px">{{ $emp->initiales }}</div>
+                        <div class="td-name">{{ $emp->nom }}</div>
+                    </div>
+                </td>
+                <td>
+                    <span class="bdg {{ $emp->sexe === 'M' ? 'bg-blue' : 'bg-violet' }}">
+                        @if($emp->sexe === 'M')
+                            <i class="bi bi-gender-male"></i> M
+                        @else
+                            <i class="bi bi-gender-female"></i> F
+                        @endif
+                    </span>
+                </td>
+                <td class="td-mono">{{ $emp->telephone ?? '—' }}</td>
+                <td style="font-size:12px">{{ $emp->email }}</td>
+                <td>
+                    @if($emp->attributions_count > 0)
+                        <a href="{{ route('employes.articles', $emp) }}" class="bdg bg-blue">
+                            <i class="bi bi-link-45deg"></i> {{ $emp->attributions_count }} article(s)
+                        </a>
+                    @else
+                        <span style="color:var(--s400)">Aucun</span>
+                    @endif
+                </td>
+                <td>
+                    <div class="td-act">
+                        <a href="{{ route('employes.show', $emp) }}" class="btn-sb btn-g btn-xs">
+                            <i class="bi bi-eye-fill"></i> Voir
+                        </a>
+                        <a href="{{ route('employes.edit', $emp) }}" class="btn-sb btn-g btn-xs">
+                            <i class="bi bi-pencil-fill"></i>
+                        </a>
+
+                        <form method="POST" action="{{ route('employes.destroy', $emp) }}"
+                              onsubmit="return confirm('Supprimer {{ $emp->nom }} ?')">
+                            @csrf @method('DELETE')
+                            <button type="submit" class="btn-sb btn-danger btn-xs"
+                                {{ $emp->attributions_count > 0 ? 'disabled title=A des articles attribués' : '' }}>
+                                <i class="bi bi-trash3-fill"></i>
+                            </button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            @empty
+            <tr>
+                <td colspan="6" style="text-align:center;padding:40px;color:var(--s400)">
+                    Aucun employé. <a href="{{ route('employes.create') }}">Ajouter le premier →</a>
+                </td>
+            </tr>
+            @endforelse
+        </tbody>
+    </table>
+
+    @if($employes->hasPages())
+    <div class="pgn">
+        <span class="pgn-i">{{ $employes->firstItem() }}–{{ $employes->lastItem() }} sur {{ $employes->total() }}</span>
+        <div>{{ $employes->links() }}</div>
+    </div>
+    @endif
+</div>
+@endsection

@@ -1,0 +1,79 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Category;
+use Illuminate\Http\Request;
+
+class CategoryController extends Controller
+{
+    public function index()
+    {
+        $categories = Category::withCount('articles')
+            ->with('articles.attribution')
+            ->orderBy('code')
+            ->get()
+            ->map(function ($cat) {
+                $cat->disponibles = $cat->articlesDisponiblesCount();
+                return $cat;
+            });
+
+        return view('categories.index', compact('categories'));
+    }
+
+    public function create()
+    {
+        return view('categories.create');
+    }
+
+    public function store(Request $request)
+    {
+        $request->validate([
+            'code'    => 'required|string|max:20|unique:categories,code',
+            'libelle' => 'required|string|max:100',
+            'seuil'   => 'required|integer|min:0',
+        ], [
+            'code.unique'    => 'Ce code est déjà utilisé par une autre catégorie.',
+            'code.required'  => 'Le code est obligatoire.',
+            'libelle.required' => 'Le libellé est obligatoire.',
+            'seuil.required' => 'Le seuil est obligatoire.',
+        ]);
+
+        Category::create($request->only(['code', 'libelle', 'seuil']));
+
+        return redirect()->route('categories.index')
+            ->with('success', 'Catégorie créée avec succès.');
+    }
+
+    public function edit(Category $categorie)
+    {
+        return view('categories.edit', compact('categorie'));
+    }
+
+    public function update(Request $request, Category $categorie)
+    {
+        $request->validate([
+            'code'    => 'required|string|max:20|unique:categories,code,' . $categorie->id,
+            'libelle' => 'required|string|max:100',
+            'seuil'   => 'required|integer|min:0',
+        ]);
+
+        $categorie->update($request->only(['code', 'libelle', 'seuil']));
+
+        return redirect()->route('categories.index')
+            ->with('success', 'Catégorie mise à jour.');
+    }
+
+    public function destroy(Category $categorie)
+    {
+        if ($categorie->articles()->count() > 0) {
+            return redirect()->route('categories.index')
+                ->with('error', 'Impossible : des articles sont rattachés à cette catégorie.');
+        }
+
+        $categorie->delete();
+
+        return redirect()->route('categories.index')
+            ->with('success', 'Catégorie supprimée.');
+    }
+}

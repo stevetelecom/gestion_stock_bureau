@@ -1,0 +1,79 @@
+.modal-header-violet {
+    background: linear-gradient(135deg, #5b21b6 0%, #8b5cf6 100%);
+    color: #fff;
+    border-top-left-radius: 16px;
+    border-top-right-radius: 16px;
+}
+.modal-header-violet .modal-title,
+.modal-header-violet .modal-sub {
+    color: #fff;
+}
+.modal-header-violet .btn-close-sb i {
+    color: #fff;
+}
+.modal-header-teal {
+    background: linear-gradient(135deg, #0f766e 0%, #14b8a6 100%);
+    color: #fff;
+    border-top-left-radius: 16px;
+    border-top-right-radius: 16px;
+}
+.modal-header-teal .modal-title,
+.modal-header-teal .modal-sub {
+    color: #fff;
+}
+.modal-header-teal .btn-close-sb i {
+    color: #fff;
+}
+
+/* Animation d’apparition du modal */
+.modal.fade .modal-dialog {
+    transform: translateY(40px) scale(0.98);
+    opacity: 0;
+    transition: all 0.35s cubic-bezier(0.4, 2, 0.3, 1);
+}
+.modal.fade.show .modal-dialog {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+}
+
+/* Ombre portée plus marquée sur les modals */
+.modal-content {
+    box-shadow:
+        0 8px 40px rgba(44, 62, 80, 0.18),
+        0 1.5px 8px rgba(44, 62, 80, 0.1);
+    border-radius: 16px;
+}
+
+/* Effet “lift” sur les boutons au hover */
+.btn-sb,
+.btn {
+    transition:
+        transform 0.18s cubic-bezier(0.4, 2, 0.3, 1),
+        box-shadow 0.18s;
+    box-shadow: 0 2px 8px rgba(44, 62, 80, 0.08);
+}
+.btn-sb:hover,
+.btn:hover {
+    transform: translateY(-2px) scale(1.04);
+    box-shadow: 0 6px 24px rgba(44, 62, 80, 0.16);
+}
+
+/* Transition douce sur les cards/statistiques */
+.card,
+.sc,
+.modal-content {
+    transition:
+        box-shadow 0.22s cubic-bezier(0.4, 2, 0.3, 1),
+        transform 0.22s;
+}
+.card:hover,
+.sc:hover {
+    box-shadow: 0 12px 40px rgba(44, 62, 80, 0.18);
+    transform: translateY(-3px) scale(1.01);
+}
+
+/* Animation sur les tooltips Bootstrap */
+.tooltip.show {
+    opacity: 1;
+    transition: opacity 0.18s cubic-bezier(0.4, 2, 0.3, 1);
+}

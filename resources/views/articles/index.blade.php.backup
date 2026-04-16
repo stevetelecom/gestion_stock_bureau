@@ -1,0 +1,132 @@
+@extends('layouts.app')
+@section('title', 'Articles')
+@section('crumb', 'Articles')
+
+@section('content')
+{{-- <div class="pg-hd">
+    <div>
+        <div class="pg-title">Articles</div>
+        <div class="pg-sub">{{ $articles->total() }} article(s) au total</div>
+    </div>
+    <a href="{{ route('articles.create') }}" class="btn-sb btn-p"><i class="bi bi-plus-lg"></i> Nouvel article</a>
+</div> --}}
+{{-- Remplace ton pg-hd par ceci --}}
+<div class="banner b-blue">
+    <div class="tri"></div>
+    <div class="b-ico"><i class="bi bi-box-seam-fill"></i></div>
+    <div class="b-txt">
+        <h2>Articles</h2>
+        <p>Disponibilité calculée automatiquement via la table attributions</p>
+    </div>
+    <div class="b-stat">
+        <div class="b-val">{{ $articles->total() }}</div>
+        <div class="b-lbl">articles enregistrés</div>
+    </div>
+</div>
+
+<div class="pg-hd">
+<a href="{{ route('articles.create') }}" class="btn-sb btn-p"><i class="bi bi-plus-lg"></i> Nouvel article</a>
+</div>
+<div class="card-sb">
+    {{-- Filtres --}}
+    <form method="GET" action="{{ route('articles.index') }}" class="tbar">
+        <input class="t-search" name="search" value="{{ request('search') }}" placeholder="🔍 Nom ou identifiant…">
+
+        <select class="t-sel" name="categorie_id">
+            <option value="">Toutes les catégories</option>
+            @foreach($categories as $cat)
+                <option value="{{ $cat->id }}" {{ request('categorie_id') == $cat->id ? 'selected' : '' }}>
+                    {{ $cat->libelle }} ({{ $cat->code }})
+                </option>
+            @endforeach
+        </select>
+
+        <select class="t-sel" name="disponibilite">
+            <option value="">Toutes</option>
+            <option value="disponible" {{ request('disponibilite') === 'disponible' ? 'selected' : '' }}>Disponibles</option>
+            <option value="attribue"   {{ request('disponibilite') === 'attribue'   ? 'selected' : '' }}>Attribués</option>
+        </select>
+
+        <button type="submit" class="btn-sb btn-p btn-xs">Filtrer</button>
+        <a href="{{ route('articles.index') }}" class="btn-sb btn-g btn-xs">Réinitialiser</a>
+    </form>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Identifiant</th>
+                <th>Nom</th>
+                <th>Catégorie</th>
+                <th>Disponibilité</th>
+                <th>Attribué à</th>
+                <th>Ajouté le</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse($articles as $article)
+            <tr>
+                <td><span class="td-mono">{{ $article->identifiant }}</span></td>
+                <td>
+                    <div class="td-name">{{ $article->nom }}</div>
+                    @if($article->description)
+                        <div class="td-sub">{{ Str::limit($article->description, 60) }}</div>
+                    @endif
+                </td>
+                <td><span class="ctag">{{ $article->categorie->code }}</span> {{ $article->categorie->libelle }}</td>
+                <td>
+                    @if($article->est_disponible)
+                        <span class="bdg bg-green"><i class="bi bi-check-circle-fill"></i> Disponible</span>
+                    @else
+                        <span class="bdg bg-red"><i class="bi bi-link-45deg"></i> Attribué</span>
+                    @endif
+                </td>
+                <td>
+                    @if($article->attribution)
+                        <a href="{{ route('employes.articles', $article->attribution->employe) }}"
+                           style="font-weight:600;color:var(--blue);text-decoration:none">
+                            {{ $article->attribution->employe->nom }}
+                        </a>
+                    @else
+                        <span style="color:var(--s400)">—</span>
+                    @endif
+                </td>
+                <td class="td-mono">{{ $article->created_at->format('d/m/Y') }}</td>
+                <td>
+                    <div class="td-act">
+                        <a href="{{ route('articles.show', $article) }}"
+                           class="btn-sb btn-g btn-xs"><i class="bi bi-eye-fill"></i></a>
+                        <a href="{{ route('articles.edit', $article) }}"
+                           class="btn-sb btn-g btn-xs"><i class="bi bi-pencil-fill"></i></a>
+
+                        <form method="POST" action="{{ route('articles.destroy', $article) }}"
+                              onsubmit="return confirm('Supprimer cet article ?')">
+                            @csrf @method('DELETE')
+                            <button type="submit" class="btn-sb btn-danger btn-xs"
+                                {{ !$article->est_disponible ? 'disabled title=Attribué — ne peut pas être supprimé' : '' }}>
+                                <i class="bi bi-trash3-fill"></i>
+                            </button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            @empty
+            <tr>
+                <td colspan="7" style="text-align:center;padding:40px;color:var(--s400)">
+                    Aucun article trouvé.
+                    <a href="{{ route('articles.create') }}">Ajouter le premier →</a>
+                </td>
+            </tr>
+            @endforelse
+        </tbody>
+    </table>
+
+    {{-- Pagination --}}
+    @if($articles->hasPages())
+    <div class="pgn">
+        <span class="pgn-i">{{ $articles->firstItem() }}–{{ $articles->lastItem() }} sur {{ $articles->total() }}</span>
+        <div>{{ $articles->links() }}</div>
+    </div>
+    @endif
+</div>
+@endsection

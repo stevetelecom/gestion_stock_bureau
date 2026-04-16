@@ -1,0 +1,110 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Article;
+use App\Models\Attribution;
+use App\Models\Employe;
+use App\Models\HistoriqueAttribution;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+class AttributionController extends Controller
+{
+    public function index(Request $request)
+    {
+
+       // Articles disponibles pour le formulaire
+    $articles = Article::with('categorie')
+        ->whereDoesntHave('attribution')
+        ->orderBy('nom')
+        ->get();
+
+        $query = Attribution::with(['article.categorie', 'employe']);
+
+        if ($request->filled('employe_id')) {
+            $query->where('employe_id', $request->employe_id);
+        }
+
+        if ($request->filled('categorie_id')) {
+            $query->whereHas('article', fn($q) =>
+                $q->where('categorie_id', $request->categorie_id)
+            );
+        }
+
+        $attributions = $query->latest()->paginate(15)->withQueryString();
+        $employes     = Employe::orderBy('nom')->get();
+        $totalActives    = Attribution::count();
+        $totalDisponibles = Article::whereDoesntHave('attribution')->count();
+        $totalHistorique  = HistoriqueAttribution::count();
+
+        return view('attributions.index', compact('articles', 'attributions', 'employes', 'totalActives', 'totalDisponibles', 'totalHistorique'));
+    }
+
+    public function create()
+    {
+        // Articles disponibles = sans attribution active
+        $articles = Article::with('categorie')
+            ->whereDoesntHave('attribution')
+            ->orderBy('nom')
+            ->get();
+
+        $employes = Employe::orderBy('nom')->get();
+
+        return view('attributions.create', compact('articles', 'employes'));
+    }
+
+    public function store(Request $request)
+    {
+        $request->validate([
+            'article_id' => 'required|exists:articles,id',
+            'employe_id' => 'required|exists:employes,id',
+        ], [
+            'article_id.required' => 'Veuillez sélectionner un article.',
+            'employe_id.required' => 'Veuillez sélectionner un employé.',
+        ]);
+
+        // Vérifier que l'article est bien disponible
+        $dejaAttribue = Attribution::where('article_id', $request->article_id)->exists();
+
+        if ($dejaAttribue) {
+            return redirect()->route('attributions.create')
+                ->withInput()
+                ->with('error', 'Cet article est déjà attribué. Choisissez un article disponible.');
+        }
+
+        Attribution::create([
+            'article_id'       => $request->article_id,
+            'employe_id'       => $request->employe_id,
+            'date_attribution' => now()->toDateString(),
+        ]);
+
+        return redirect()->route('attributions.index')
+            ->with('success', 'Article attribué avec succès.');
+    }
+
+    /**
+     * Désattribuer (restituer) un article :
+     * 1. Lire la ligne dans attributions
+     * 2. INSERT dans historique_attributions
+     * 3. DELETE la ligne dans attributions
+     */
+    public function restituer(Attribution $attribution)
+    {
+        DB::transaction(function () use ($attribution) {
+            // Archiver dans l'historique
+            HistoriqueAttribution::create([
+                'article_id'       => $attribution->article_id,
+                'employe_id'       => $attribution->employe_id,
+                'date_attribution' => $attribution->date_attribution,
+                // created_at = automatique = date de restitution
+            ]);
+
+            // Supprimer l'attribution active
+            $attribution->delete();
+        });
+
+        return redirect()->route('attributions.index')
+            ->with('success', 'Article restitué et archivé dans l\'historique.');
+    }
+}

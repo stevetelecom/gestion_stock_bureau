@@ -1,0 +1,91 @@
+@extends('layouts.app')
+@section('title', 'Catégories')
+@section('crumb', 'Catégories')
+
+@section('content')
+{{-- <div class="pg-hd">
+    <div>
+        <div class="pg-title">Catégories</div>
+        <div class="pg-sub">{{ $categories->count() }} catégorie(s) enregistrée(s)</div>
+    </div>
+    <a href="{{ route('categories.create') }}" class="btn-sb btn-p">
+        <i class="bi bi-plus-lg"></i> Nouvelle catégorie
+    </a>
+</div> --}}
+{{-- Remplace ton pg-hd par ceci --}}
+<div class="banner b-violet">
+    <div class="tri"></div>
+    <div class="b-ico"><i class="bi bi-folder-fill"></i></div>
+    <div class="b-txt">
+        <h2>Catégories</h2>
+        <p>Créez librement vos catégories selon votre propre codification</p>
+    </div>
+    <div class="b-stat">
+        <div class="b-val">{{ $categories->count() }}</div>
+        <div class="b-lbl">catégories actives</div>
+    </div>
+</div>
+<div class="pg-hd">
+    <a href="{{ route('categories.create') }}" class="btn-sb btn-p">
+        <i class="bi bi-plus-lg"></i> Nouvelle catégorie
+    </a>
+</div>
+
+<div class="card-sb">
+    <table>
+        <thead>
+            <tr>
+                <th>Code</th>
+                <th>Libellé</th>
+                <th>Total articles</th>
+                <th>Disponibles</th>
+                <th>Seuil alerte</th>
+                <th>Statut</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse($categories as $cat)
+            <tr>
+                <td><span class="ctag">{{ $cat->code }}</span></td>
+                <td><div class="td-name">{{ $cat->libelle }}</div></td>
+                <td><strong>{{ $cat->articles_count }}</strong></td>
+                <td><strong>{{ $cat->disponibles }}</strong></td>
+                <td>≥ {{ $cat->seuil }}</td>
+                <td>
+                    @if($cat->estEnAlerte())
+                        <span class="bdg bg-red">
+                            <i class="bi bi-exclamation-triangle-fill"></i> Alerte
+                        </span>
+                    @else
+                        <span class="bdg bg-green">
+                            <i class="bi bi-check-circle-fill"></i> Normal
+                        </span>
+                    @endif
+                </td>
+                <td>
+                    <div class="td-act">
+                        <a href="{{ route('categories.edit', $cat) }}"
+                           class="btn-sb btn-g btn-xs"><i class="bi bi-pencil-fill"></i> Modifier</a>
+
+                        <form method="POST" action="{{ route('categories.destroy', $cat) }}"
+                              onsubmit="return confirm('Supprimer la catégorie {{ $cat->libelle }} ?')">
+                            @csrf @method('DELETE')
+                            <button type="submit" class="btn-sb btn-danger btn-xs">
+                                <i class="bi bi-trash3-fill"></i>
+                            </button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            @empty
+            <tr>
+                <td colspan="7" style="text-align:center;padding:40px;color:var(--s400)">
+                    Aucune catégorie. <a href="{{ route('categories.create') }}">Créer la première →</a>
+                </td>
+            </tr>
+            @endforelse
+        </tbody>
+    </table>
+</div>
+@endsection
